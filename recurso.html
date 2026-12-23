@@ -357,7 +357,7 @@
                 <label class="chip">
                   <input type="radio" name="interes_comercial" value="Sí, quiero que me escriba" required />
                   <span class="chip-dot" aria-hidden="true"></span>
-                  <span>Sí, escribime por WhatsApp</span>
+                  <span>Sí, escribime</span>
                 </label>
                 <label class="chip">
                   <input type="radio" name="interes_comercial" value="Solo quiero el recurso" />
@@ -372,7 +372,7 @@
               <div class="field" id="telefonoField" hidden>
                 <label for="f-telefono">Número de WhatsApp (con código de país)</label>
                 <input type="tel" id="f-telefono" name="telefono" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="+54 9 351 000 0000" required disabled />
-                <p class="field-hint">Empezá con + y el código de tu país (+54, +34, +52...).</p>
+                <p class="field-hint">Empezá con + y el código de tu país (+54, +34, +52...). Te escribo por WhatsApp y te mando tres mails breves con ideas para el negocio. Te das de baja cuando quieras.</p>
               </div>
             </fieldset>
 
@@ -442,9 +442,48 @@
         if (params.get("ir") === "whatsapp") {
           var dePdf = params.get("de") === "pdf";
           medir("whatsapp_click", { boton: dePdf ? "pdf_recurso" : "mail_recurso", canal: dePdf ? "pdf" : "mail", video: utm("utm_content"), recurso: slug });
-          setTimeout(function () {
-            location.replace("https://wa.me/5493534270844?text=" + encodeURIComponent(dePdf ? "Hola Manuel! Leí el recurso y quiero mi plan." : "Hola Manuel! Me llegó el recurso por mail y quiero mi plan."));
-          }, 400);
+          // El mensaje puede venir del catálogo ("wa_texto"), para que siga lo que prometía el video.
+          var abrirChat = function (texto) {
+            location.replace("https://wa.me/5493534270844?text=" + encodeURIComponent(
+              (dePdf ? "Hola Manuel! Leí el recurso y " : "Hola Manuel! Me llegó el recurso por mail y ") + (texto || "quiero mi plan.")));
+          };
+          var espera = new Promise(function (ok) { setTimeout(ok, 400); });
+          fetch("assets/data/recursos.json", { cache: "no-cache" })
+            .then(function (r) { return r.json(); })
+            .then(function (cat) { return (cat[slug] || {}).wa_texto; })
+            .catch(function () { return ""; })
+            .then(function (texto) { espera.then(function () { abrirChat(texto); }); });
+          return;
+        }
+
+        // Baja de los mails que siguen al recurso (link al pie de cada uno). Pide
+        // un toque para confirmar: los filtros de correo abren los links solos.
+        if (params.get("baja")) {
+          var ridBaja = params.get("baja").replace(/[^A-Za-z0-9-]/g, "").slice(0, 60);
+          var botonBaja = $("listoAbrir");
+          document.title = "Dejar de recibir mails";
+          $("listo").querySelector(".hero-badge").textContent = "Mails";
+          $("listoTitulo").textContent = "¿Dejo de escribirte por mail?";
+          $("listoTexto").textContent = "Tocá el botón y no te llega ninguno más.";
+          botonBaja.textContent = "Sí, no me mandes más";
+          botonBaja.removeAttribute("target");
+          botonBaja.addEventListener("click", function (e) {
+            e.preventDefault();
+            if (botonBaja.dataset.enviando) return;
+            botonBaja.dataset.enviando = "1";
+            fetch("https://webhook-n8n.velinex.digital/webhook/recurso-baja?rid=" + ridBaja, { method: "POST" })
+              .then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                $("listoTitulo").textContent = "Listo, no te escribo más por mail.";
+                $("listoTexto").textContent = "El recurso sigue siendo tuyo.";
+                botonBaja.hidden = true;
+              })
+              .catch(function () {
+                delete botonBaja.dataset.enviando;
+                $("listoTexto").textContent = "No se pudo guardar. Probá de nuevo o respondé el mail con la palabra baja.";
+              });
+          });
+          $("listo").hidden = false;
           return;
         }
 

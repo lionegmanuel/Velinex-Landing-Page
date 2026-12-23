@@ -12,6 +12,10 @@
     "tipo": "pdf",
     "archivo": "assets/recursos/planilla-a-app.pdf",
     "email_intro": "Acá tenés cómo pasar tu planilla a una app, paso a paso.",
-    "email_desc": "Las 3 preguntas, el pedido para copiar y lo que hay que revisar antes de usarla en tu negocio."
+    "email_desc": "Las 3 preguntas, el pedido para copiar y lo que hay que revisar antes de usarla en tu negocio.",
+    "cta_titulo": "¿Querés una app así para tu negocio y no tenés tiempo de armarla?",
+    "cta_texto": "Contame qué necesitás y te la armo.",
+    "cta_boton": "Quiero mi app",
+    "wa_texto": "quiero una app así para mi negocio."
   }
 }

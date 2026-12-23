@@ -510,7 +510,7 @@
           var el = form.querySelector('input[name="' + name + '"]:checked');
           return el ? el.value : "";
         }
-        function quiereContacto() { return /^s/i.test(valor("interes_comercial")); }
+        function quiereContacto() { return /^sí,/i.test(valor("interes_comercial")); }
 
         form.addEventListener("change", function () {
           var conNegocio = valor("perfil") === "dueno" || valor("perfil") === "trabaja";

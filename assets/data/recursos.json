@@ -1,0 +1,10 @@
+{
+  "prueba-interna": {
+    "nombre": "Prueba interna",
+    "titulo": "De tu planilla a una app",
+    "subtitulo": "Texto de prueba para revisar la página.",
+    "incluye": ["Primer punto de prueba", "Segundo punto de prueba"],
+    "tipo": "pdf",
+    "archivo": "assets/recursos/prueba-interna.pdf"
+  }
+}

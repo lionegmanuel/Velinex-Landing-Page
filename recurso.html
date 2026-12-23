@@ -441,6 +441,22 @@
           return;
         }
 
+        // Botón "Descargar" del mail: avisa el clic a n8n (marca la hoja y le avisa a
+        // Manuel) y abre el archivo. Si el aviso falla, el archivo se abre igual.
+        if (params.get("ir") === "archivo") {
+          var rid = (params.get("rid") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 60);
+          medir("recurso_abierto", { recurso: slug });
+          if (rid) {
+            fetch("https://webhook-n8n.velinex.digital/webhook/lead-track-click?rid=" + rid +
+              "&dest=" + encodeURIComponent(location.origin + "/robots.txt"), { mode: "no-cors", keepalive: true }).catch(function () {});
+          }
+          fetch("assets/data/recursos.json", { cache: "no-cache" })
+            .then(function (r) { return r.json(); })
+            .then(function (cat) { setTimeout(function () { location.replace(cat[slug].archivo); }, 400); })
+            .catch(function () { location.replace("recursos.html"); });
+          return;
+        }
+
         // Token público: filtra bots básicos, no es un secreto (ver recursos.html).
         var WEBHOOK_URL = "https://webhook-n8n.velinex.digital/webhook/lead-magnet";
         var WEBHOOK_TOKEN = "86C5N_6-692TcmqrUmWnjOlzzYDy5f-X";

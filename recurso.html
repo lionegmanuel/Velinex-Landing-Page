@@ -401,8 +401,11 @@
           <span class="hero-badge">Listo</span>
           <h1 id="listoTitulo"></h1>
           <p class="hero-subtitle" id="listoTexto"></p>
+          <div class="cta-block">
+            <a class="btn-primary btn-large" id="listoAbrir" href="#" target="_blank" rel="noopener">Abrir el recurso</a>
+          </div>
           <div class="cta-block" id="listoWa" hidden>
-            <p class="hero-subtitle">Te escribo por WhatsApp. Si preferís, escribime vos ahora:</p>
+            <p class="hero-subtitle" id="listoWaTexto">Te escribo por WhatsApp. Si preferís, escribime vos ahora:</p>
             <a class="btn-primary btn-large" data-wa="recurso" href="https://wa.me/5493534270844">Escribirle a Manuel</a>
           </div>
         </div>
@@ -415,6 +418,9 @@
       (function () {
         var params = new URLSearchParams(location.search);
         var slug = (params.get("r") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
+        // Sin recurso en el link, o con uno que ya no existe, se ofrece este.
+        // vercel.json manda acá también a quien entra por recursos.html.
+        var PREDETERMINADO = "planilla-a-app";
         var $ = function (id) { return document.getElementById(id); };
         var medir = function (tipo, datos) { if (window.VelinexMedicion) VelinexMedicion.evento(tipo, datos); };
 
@@ -432,20 +438,21 @@
           try { localStorage.setItem("velinex_attribution", JSON.stringify(fresco)); } catch (e) {}
         }
 
-        // Botón de WhatsApp del mail: se cuenta el clic y se abre el chat.
+        // Botón de WhatsApp del mail o del PDF: se cuenta el clic y se abre el chat.
         if (params.get("ir") === "whatsapp") {
-          medir("whatsapp_click", { boton: "mail_recurso", canal: "mail", video: utm("utm_content"), recurso: slug });
+          var dePdf = params.get("de") === "pdf";
+          medir("whatsapp_click", { boton: dePdf ? "pdf_recurso" : "mail_recurso", canal: dePdf ? "pdf" : "mail", video: utm("utm_content"), recurso: slug });
           setTimeout(function () {
-            location.replace("https://wa.me/5493534270844?text=" + encodeURIComponent("Hola Manuel! Me llegó el recurso por mail y quiero mi plan."));
+            location.replace("https://wa.me/5493534270844?text=" + encodeURIComponent(dePdf ? "Hola Manuel! Leí el recurso y quiero mi plan." : "Hola Manuel! Me llegó el recurso por mail y quiero mi plan."));
           }, 400);
           return;
         }
 
-        // Botón "Descargar" del mail: avisa el clic a n8n (marca la hoja y le avisa a
-        // Manuel) y abre el archivo. Si el aviso falla, el archivo se abre igual.
+        // Botón "Abrir" de la pantalla final (sin rid) o del mail. El del mail avisa el clic a n8n (marca la hoja y le avisa a Manuel).
+        // Los dos abren el archivo. Si el aviso falla, el archivo se abre igual.
         if (params.get("ir") === "archivo") {
           var rid = (params.get("rid") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 60);
-          medir("recurso_abierto", { recurso: slug });
+          medir("recurso_abierto", { recurso: slug, desde: rid ? "mail" : "web" });
           if (rid) {
             fetch("https://webhook-n8n.velinex.digital/webhook/lead-track-click?rid=" + rid +
               "&dest=" + encodeURIComponent(location.origin + "/robots.txt"), { mode: "no-cors", keepalive: true }).catch(function () {});
@@ -453,11 +460,11 @@
           fetch("assets/data/recursos.json", { cache: "no-cache" })
             .then(function (r) { return r.json(); })
             .then(function (cat) { setTimeout(function () { location.replace(cat[slug].archivo); }, 400); })
-            .catch(function () { location.replace("recursos.html"); });
+            .catch(function () { location.replace("recurso.html?r=" + PREDETERMINADO); });
           return;
         }
 
-        // Token público: filtra bots básicos, no es un secreto (ver recursos.html).
+        // Token público: filtra bots básicos, no es un secreto.
         var WEBHOOK_URL = "https://webhook-n8n.velinex.digital/webhook/lead-magnet";
         var WEBHOOK_TOKEN = "86C5N_6-692TcmqrUmWnjOlzzYDy5f-X";
 
@@ -473,14 +480,12 @@
 
         var guardia = VelinexDatos.conectar(form, { nombre: "nombre", email: "email", telefono: "telefono" });
 
-        // Link viejo o mal copiado: va al Centro de Recursos con su atribución.
-        function sinRecurso() { params.delete("r"); location.replace("recursos.html?" + params.toString()); }
-
         fetch("assets/data/recursos.json", { cache: "no-cache" })
           .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
           .then(function (cat) {
-            recurso = Object.prototype.hasOwnProperty.call(cat, slug) ? cat[slug] : null;
-            if (!recurso) return sinRecurso();
+            if (!Object.prototype.hasOwnProperty.call(cat, slug)) slug = PREDETERMINADO;
+            recurso = cat[slug];
+            form.id = "recurso:" + slug;
             document.title = recurso.nombre + " · Gratis";
             $("titulo").textContent = recurso.titulo || recurso.nombre;
             $("subtitulo").textContent = recurso.subtitulo || "";
@@ -492,7 +497,14 @@
             $("pedido").hidden = false;
             medir("recurso_visto", { recurso: slug });
           })
-          .catch(sinRecurso);
+          .catch(function (err) {
+            // Sin catálogo no hay formulario que mostrar: queda el WhatsApp.
+            console.error(err);
+            $("listoTitulo").textContent = "No pude cargar el recurso.";
+            $("listoTexto").textContent = "Actualizá la página o pedímelo por WhatsApp y te lo mando yo.";
+            $("listoAbrir").hidden = $("listoWaTexto").hidden = true;
+            $("listoWa").hidden = $("listo").hidden = false;
+          });
 
         function valor(name) {
           var el = form.querySelector('input[name="' + name + '"]:checked');
@@ -581,9 +593,10 @@
 
         function listo(nombre, email, contacto) {
           var primer = (nombre || "").split(/\s+/)[0];
-          $("listoTitulo").textContent = primer ? "Listo, " + primer + ". Revisá tu mail." : "Listo. Revisá tu mail.";
-          $("listoTexto").textContent = "Te mandé el recurso" + (email ? " a " + email : "") +
-            ". Si en unos minutos no lo ves, fijate en Promociones o en Spam.";
+          $("listoTitulo").textContent = primer ? "Listo, " + primer + ". Ya es tuyo." : "Listo. Ya es tuyo.";
+          $("listoTexto").textContent = "Abrilo desde acá." + (email ? " También te lo mandé a " + email +
+            " para que lo tengas guardado. Si no lo ves, fijate en Promociones o en Spam." : "");
+          $("listoAbrir").href = "recurso.html?r=" + slug + "&ir=archivo";
           $("listoWa").hidden = !contacto;
           $("pedido").hidden = true;
           $("listo").hidden = false;

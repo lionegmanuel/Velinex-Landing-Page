@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/recursos.html",
+      "destination": "/recurso.html?r=planilla-a-app",
+      "permanent": false
+    }
+  ]
+}

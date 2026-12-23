@@ -1,10 +1,17 @@
 {
-  "prueba-interna": {
-    "nombre": "Prueba interna",
-    "titulo": "De tu planilla a una app",
-    "subtitulo": "Texto de prueba para revisar la página.",
-    "incluye": ["Primer punto de prueba", "Segundo punto de prueba"],
+  "planilla-a-app": {
+    "nombre": "De tu planilla a una app",
+    "titulo": "De tu planilla a una app, sin escribir código",
+    "subtitulo": "Lo que hay que responder antes de pedir nada, el pedido del video listo para completar con tu planilla y lo que tenés que revisar antes de usarla en tu negocio.",
+    "incluye": [
+      "Las 3 preguntas que definen una app que tu equipo usa de verdad",
+      "El pedido completo para copiar, con los espacios para tu planilla",
+      "Qué comprobar antes de confiar en los números",
+      "Las 5 cosas que todavía le faltan para usarla todos los días"
+    ],
     "tipo": "pdf",
-    "archivo": "assets/recursos/prueba-interna.pdf"
+    "archivo": "assets/recursos/planilla-a-app.pdf",
+    "email_intro": "Acá tenés cómo pasar tu planilla a una app, paso a paso.",
+    "email_desc": "Las 3 preguntas, el pedido para copiar y lo que hay que revisar antes de usarla en tu negocio."
   }
 }
